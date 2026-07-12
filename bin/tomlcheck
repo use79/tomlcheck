@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -u
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=../lib/check.sh
+. "$SCRIPT_DIR/../lib/check.sh"
+
+usage() {
+  cat <<'EOF'
+Usage: tomlcheck [options] FILE|DIR...
+
+Validate TOML files and report duplicate keys.
+
+Options:
+  --strict          fail on duplicate table headers
+  --quiet           suppress ok lines
+  --config FILE     read simple YAML settings
+  -h, --help        show this help
+  --version         print version
+EOF
+}
+
+STRICT=0
+QUIET=0
+CONFIG=""
+FILES=()
+
+while (($#)); do
+  case $1 in
+    --strict) STRICT=1; shift ;;
+    --quiet) QUIET=1; shift ;;
+    --config)
+      if (($# < 2)); then
+        printf 'missing value for --config\n' >&2
+        exit 2
+      fi
+      CONFIG=$2
+      shift 2
+      ;;
+    -h|--help) usage; exit 0 ;;
+    --version) printf 'tomlcheck 0.1.0\n'; exit 0 ;;
+    --) shift; FILES+=("$@"); break ;;
+    -*) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
+    *) FILES+=("$1"); shift ;;
+  esac
+done
+
+if ((${#FILES[@]} == 0)); then
+  usage >&2
+  exit 2
+fi
+
+if [[ -n $CONFIG ]]; then
+  load_config "$CONFIG"
+fi
+
+status=0
+for path in "${FILES[@]}"; do
+  if should_ignore "$path"; then
+    continue
+  fi
+  if [[ -d $path ]]; then
+    while IFS= read -r -d '' file; do
+      check_file "$file" || status=1
+    done < <(find "$path" -type f -name '*.toml' -print0)
+  else
+    check_file "$path" || status=1
+  fi
+done
+
+exit "$status"
