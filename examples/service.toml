@@ -1,0 +1,23 @@
+title = "env audit"
+version = 1
+
+[service]
+name = "api"
+port = 8080
+enabled = true
+
+[service.limits]
+cpu = "500m"
+memory = "256Mi"
+
+[service.logging]
+level = "info"
+format = "json"
+
+[[routes]]
+path = "/health"
+methods = ["GET"]
+
+[[routes]]
+path = "/metrics"
+methods = ["GET"]

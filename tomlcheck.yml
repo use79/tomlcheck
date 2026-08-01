@@ -1,0 +1,5 @@
+# Default sample config for tomlcheck.
+strict: false
+ignore:
+  - vendor/*
+  - tmp/*
