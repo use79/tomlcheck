@@ -52,12 +52,19 @@ name = "api"
 port = 8080
 EOF
 
+cat >"$TMP/broken.toml" <<'EOF'
+title = "service"
+not a pair
+EOF
+
 run_expect 0 "valid file passes" "$CHECK" "$TMP/valid.toml"
 if grep -q '^ok ' "$TMP/stdout"; then pass "ok line printed"; else fail "ok line printed"; fi
 run_expect 1 "duplicate key fails" "$CHECK" "$TMP/duplicate.toml"
 if grep -q 'duplicate key service.name' "$TMP/stderr"; then pass "duplicate key reported"; else fail "duplicate key reported"; fi
 run_expect 0 "duplicate table is tolerated" "$CHECK" "$TMP/table.toml"
 run_expect 1 "strict duplicate table fails" "$CHECK" --strict "$TMP/table.toml"
+run_expect 1 "malformed line fails" "$CHECK" "$TMP/broken.toml"
+if grep -q 'expected key = value' "$TMP/stderr"; then pass "malformed line reported"; else fail "malformed line reported"; fi
 run_expect 0 "quiet valid file passes" "$CHECK" --quiet "$TMP/valid.toml"
 if [[ -s "$TMP/stdout" ]]; then fail "quiet suppresses ok line"; else pass "quiet suppresses ok line"; fi
 cat >"$TMP/ignore.yml" <<EOF
